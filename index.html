@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>성탄축하 찬양제 현장 투표</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+  <style>
+    :root {
+      --crimson: #b91c1c;
+      --crimson-dark: #7f1d1d;
+      --pine: #15803d;
+      --pine-soft: #f0fdf4;
+      --gold: #d97706;
+      --gold-soft: #fffbeb;
+      --bg: #faf7f2;
+      --surface: #ffffff;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 96px;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, var(--crimson), var(--crimson-dark));
+      color: #fff;
+      padding: 20px 16px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 4px 14px rgba(127, 29, 29, 0.22);
+    }
+
+    .topbar h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .topbar p {
+      font-size: 0.88rem;
+      opacity: 0.92;
+    }
+
+    .admin-trigger {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-bar {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .nav-item {
+      flex: 1;
+      padding: 13px 6px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+
+    .nav-item.active {
+      color: var(--crimson);
+      border-bottom-color: var(--crimson);
+    }
+
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .banner {
+      background: var(--gold-soft);
+      border-left: 4px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .team-card {
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 13px 15px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .team-card:active {
+      transform: scale(0.99);
+    }
+
+    .team-card.selected {
+      border-color: var(--pine);
+      background: var(--pine-soft);
+    }
+
+    .team-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .team-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--crimson);
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .team-card.selected .team-badge {
+      background: var(--pine);
+    }
+
+    .team-title {
+      font-size: 1rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .team-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .check-box {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: transparent;
+      flex-shrink: 0;
+    }
+
+    .team-card.selected .check-box {
+      background: var(--pine);
+      border-color: var(--pine);
+      color: #fff;
+    }
+
+    .dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--line);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: center;
+      z-index: 25;
+    }
+
+    .primary-cta {
+      width: 100%;
+      max-width: 528px;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      background: var(--pine);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .primary-cta:disabled {
+      background: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    .card-box {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      border: 1px solid #f1f5f9;
+    }
+
+    .card-box h2,
+    .card-box h3 {
+      font-size: 1.04rem;
+      color: var(--crimson-dark);
+      margin-bottom: 10px;
+    }
+
+    .row-flex {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 0.94rem;
+    }
+
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-red {
+      background: var(--crimson);
+      color: #fff;
+    }
+
+    .btn-dark {
+      background: #334155;
+      color: #fff;
+    }
+
+    .btn-light {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-warn {
+      background: #fef2f2;
+      color: var(--crimson);
+      border: 1px solid #fecaca;
+    }
+
+    .tally-item {
+      background: #f9fafb;
+      border-radius: 11px;
+      padding: 11px 13px;
+      margin-bottom: 9px;
+    }
+
+    .tally-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .meter {
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--crimson), var(--gold));
+      transition: width 0.3s ease;
+    }
+
+    .qr-frame {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      margin-top: 10px;
+      background: #fff;
+    }
+
+    .admin-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .receipt-box {
+      background: var(--surface);
+      border: 2px solid var(--pine);
+      border-radius: 16px;
+      padding: 20px 16px;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .helper-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <button class="admin-trigger" onclick="openAdmin()">관리자</button>
+    <h1 id="app-title">성탄축하 찬양제 현장 투표</h1>
+    <p id="app-subtitle">은혜로운 찬양을 들려준 팀을 선택해 주세요</p>
+  </header>
+
+  <nav class="nav-bar">
+    <div class="nav-item active" id="nav-vote" onclick="switchView('vote')">투표하기</div>
+    <div class="nav-item" id="nav-result" onclick="switchView('result')">집계현황</div>
+    <div class="nav-item" id="nav-qr" onclick="switchView('qr')">투표 QR</div>
+  </nav>
+
+  <!-- 투표 화면 -->
+  <main class="wrap" id="view-vote">
+    <div class="banner" id="vote-notice">
+      1인당 최대 <strong id="max-vote-label">2</strong>팀까지 선택할 수 있습니다.
+    </div>
+
+    <div id="vote-list"></div>
+
+    <div id="receipt-panel" class="receipt-box hidden">
+      <h2 style="color: var(--pine); margin-bottom: 8px;">투표가 완료되었습니다</h2>
+      <p style="font-size: 0.9rem; margin-bottom: 10px;">
+        선택한 팀: <strong id="receipt-teams"></strong>
+      </p>
+      <div id="receipt-qr" style="display: flex; justify-content: center; margin: 12px 0;"></div>
+      <p class="helper-note" style="margin-bottom: 14px;">
+        진행자 집계 기기로 위 QR을 스캔하면 표가 합산됩니다. 한 기기로 여러 명이 이어서 투표할 때는 아래 버튼을 눌러주세요.
+      </p>
+      <button class="btn btn-light" onclick="resetForNextVoter()">다음 사람 투표하기</button>
+    </div>
+
+    <div class="dock" id="vote-dock">
+      <button class="primary-cta" id="submit-btn" onclick="completeVote()" disabled>
+        팀을 선택해 주세요 (0/2)
+      </button>
+    </div>
+  </main>
+
+  <!-- 집계 화면 -->
+  <section class="wrap hidden" id="view-result">
+    <div class="card-box">
+      <div class="row-flex" style="justify-content: space-between; margin-bottom: 6px;">
+        <h2 style="margin: 0;">실시간 집계 (총 <span id="total-vote-count">0</span>표)</h2>
+        <button class="btn btn-light" style="padding: 6px 10px; font-size: 0.8rem;" onclick="addManualVote()">+ 수동 표 추가</button>
+      </div>
+      <p class="helper-note" style="margin-bottom: 12px;">
+        투표 완료 화면의 QR코드를 카메라로 스캔해 링크를 열면 이 기기 집계에 자동 합산됩니다.
+      </p>
+      <div id="result-bars"></div>
+    </div>
+  </section>
+
+  <!-- QR 공유 화면 -->
+  <section class="wrap hidden" id="view-qr">
+    <div class="card-box" style="text-align: center;">
+      <h2>현장 투표용 QR코드</h2>
+      <p class="helper-note">
+        관리자에서 팀을 추가하거나 수정하면 현재 URL과 QR코드가 즉시 갱신됩니다.
+      </p>
+      <div class="qr-frame">
+        <div id="share-qr"></div>
+        <p class="helper-note" style="margin-top: 10px;">
+          등록된 참가팀: <strong id="qr-team-total">0</strong>팀
+        </p>
+      </div>
+      <div class="row-flex" style="justify-content: center; margin-top: 14px;">
+        <button class="btn btn-red" onclick="copyShareLink()">투표 링크 복사</button>
+        <button class="btn btn-dark" onclick="saveQrImage()">QR 이미지 저장</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 관리자 화면 -->
+  <section class="wrap hidden" id="view-admin">
+    <div class="card-box">
+      <h3>행사 설정</h3>
+      <div class="row-flex">
+        <input type="text" id="input-title" placeholder="행사 제목" />
+      </div>
+      <div class="row-flex">
+        <label for="input-max" style="font-size: 0.88rem; font-weight: 700;">1인당 선택 수:</label>
+        <input type="number" id="input-max" min="1" max="10" value="2" style="max-width: 84px;" />
+        <button class="btn btn-dark" onclick="saveConfig()">설정 적용</button>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <h3>참가팀 추가 및 수정 (현재 <span id="admin-team-total">0</span>팀)</h3>
+      <div class="row-flex">
+        <input type="text" id="new-name" placeholder="팀명 (예: 1여전도회)" />
+        <input type="text" id="new-song" placeholder="찬양곡명 (선택)" />
+        <button class="btn btn-red" onclick="createTeam()">추가</button>
+      </div>
+      <div id="admin-teams"></div>
+    </div>
+
+    <div class="card-box">
+      <h3>집계 초기화</h3>
+      <button class="btn btn-warn" onclick="resetTally()">이 기기의 집계 초기화</button>
+    </div>
+  </section>
+
+  <script>
+    const INITIAL_DATA = {
+      title: "성탄축하 찬양제 현장 투표",
+      maxVotes: 2,
+      teams: [
+        { id: "t1", name: "유치부", song: "기쁘다 구주 오셨네" },
+        { id: "t2", name: "유초등부", song: "저 들 밖에 한밤중에" },
+        { id: "t3", name: "중고등부", song: "천사들의 노래가" },
+        { id: "t4", name: "청년부", song: "오 거룩한 밤" },
+        { id: "t5", name: "1남선교회", song: "고요한 밤 거룩한 밤" },
+        { id: "t6", name: "2남선교회", song: "참 반가운 성도여" },
+        { id: "t7", name: "1여전도회", song: "그 맑고 환한 밤중에" },
+        { id: "t8", name: "2여전도회", song: "동방박사 세 사람" },
+        { id: "t9", name: "3여전도회", song: "왕이 나셨다" },
+        { id: "t10", name: "신혼부부셀", song: "크리스마스에는 축복을" },
+        { id: "t11", name: "시온찬양대", song: "할렐루야" },
+        { id: "t12", name: "할렐루야찬양대", song: "거룩한 성" },
+        { id: "t13", name: "글로리아중창단", song: "은혜 아니면" },
+        { id: "t14", name: "교역자팀", song: "축복송" },
+        { id: "t15", name: "새가족부", song: "사랑합니다 나의 예수님" }
+      ]
+    };
+
+    const ADMIN_PASSCODE = "1225";
+    const TALLY_KEY = "choir_vote_tally_v1";
+    const RECEIPT_KEY = "choir_vote_receipts_v1";
+
+    let state = structuredClone(INITIAL_DATA);
+    let selectedTeamIds = [];
+    let tally = {};
+    let adminAuth = false;
+
+    function escapeText(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+    }
+
+    function loadFromLocation() {
+      const hash = window.location.hash || "";
+
+      if (hash.includes("d=")) {
+        try {
+          const raw = hash.split("d=")[1].split("&")[0];
+          const decoded = LZString.decompressFromEncodedURIComponent(raw);
+          if (decoded) {
+            const parsed = JSON.parse(decoded);
+            if (Array.isArray(parsed.teams)) {
+              state = parsed;
+            }
+          }
+        } catch (err) {
+          console.error("팀 데이터 복원 실패:", err);
+        }
+      }
+
+      try {
+        tally = JSON.parse(localStorage.getItem(TALLY_KEY) || "{}");
+      } catch {
+        tally = {};
+      }
+
+      if (hash.includes("add=")) {
+        const addIds = hash.split("add=")[1].split("&")[0].split(",").filter(Boolean);
+        const rid = hash.includes("rid=") ? hash.split("rid=")[1].split("&")[0] : "";
+        let seen = [];
+        try {
+          seen = JSON.parse(localStorage.getItem(RECEIPT_KEY) || "[]");
+        } catch {
+          seen = [];
+        }
+
+        if (rid && !seen.includes(rid) && addIds.length > 0) {
+          addIds.forEach((id) => {
+            tally[id] = (tally[id] || 0) + 1;
+          });
+          seen.push(rid);
+          localStorage.setItem(RECEIPT_KEY, JSON.stringify(seen));
+          localStorage.setItem(TALLY_KEY, JSON.stringify(tally));
+          alert("투표 영수증이 집계에 합산되었습니다.");
+        }
+        syncHash();
+      }
+    }
+
+    function syncHash() {
+      const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(state));
+      window.history.replaceState(null, "", "#d=" + compressed);
+      renderShareQr();
+    }
+
+    function renderAll() {
+      document.getElementById("app-title").textContent = state.title;
+      document.getElementById("max-vote-label").textContent = state.maxVotes;
+      document.getElementById("input-title").value = state.title;
+      document.getElementById("input-max").value = state.maxVotes;
+      document.getElementById("admin-team-total").textContent = state.teams.length;
+      document.getElementById("qr-team-total").textContent = state.teams.length;
+
+      renderVoteList();
+      renderAdminList();
+      renderResults();
+      renderShareQr();
+    }
+
+    function renderVoteList() {
+      const listEl = document.getElementById("vote-list");
+      listEl.innerHTML = "";
+
+      state.teams.forEach((team, index) => {
+        const active = selectedTeamIds.includes(team.id);
+        const card = document.createElement("div");
+        card.className = "team-card" + (active ? " selected" : "");
+        card.onclick = () => toggleTeam(team.id);
+        card.innerHTML = `
+          <div class="team-left">
+            <div class="team-badge">${index + 1}</div>
+            <div>
+              <div class="team-title">${escapeText(team.name)}</div>
+              ${team.song ? `<div class="team-sub">${escapeText(team.song)}</div>` : ""}
+            </div>
+          </div>
+          <div class="check-box">✓</div>
+        `;
+        listEl.appendChild(card);
+      });
+
+      updateSubmitLabel();
+    }
+
+    function toggleTeam(teamId) {
+      if (selectedTeamIds.includes(teamId)) {
+        selectedTeamIds = selectedTeamIds.filter((id) => id !== teamId);
+      } else {
+        if (selectedTeamIds.length >= state.maxVotes) {
+          alert(`최대 ${state.maxVotes}팀까지만 선택할 수 있습니다.`);
+          return;
+        }
+        selectedTeamIds.push(teamId);
+      }
+      renderVoteList();
+    }
+
+    function updateSubmitLabel() {
+      const btn = document.getElementById("submit-btn");
+      btn.disabled = selectedTeamIds.length === 0;
+      btn.textContent = selectedTeamIds.length === 0
+        ? `팀을 선택해 주세요 (0/${state.maxVotes})`
+        : `투표 완료하기 (${selectedTeamIds.length}/${state.maxVotes})`;
+    }
+
+    function completeVote() {
+      if (selectedTeamIds.length === 0) return;
+
+      const names = [];
+      selectedTeamIds.forEach((id) => {
+        tally[id] = (tally[id] || 0) + 1;
+        const found = state.teams.find((t) => t.id === id);
+        if (found) names.push(found.name);
+      });
+
+      localStorage.setItem(TALLY_KEY, JSON.stringify(tally));
+
+      document.getElementById("vote-list").classList.add("hidden");
+      document.getElementById("vote-notice").classList.add("hidden");
+      document.getElementById("vote-dock").classList.add("hidden");
+      document.getElementById("receipt-panel").classList.remove("hidden");
+      document.getElementById("receipt-teams").textContent = names.join(", ");
+
+      const receiptQrEl = document.getElementById("receipt-qr");
+      receiptQrEl.innerHTML = "";
+      const baseUrl = window.location.href.split("#")[0];
+      const baseHash = (window.location.hash || "").split("&add=")[0];
+      const rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const targetUrl = `${baseUrl}${baseHash}&add=${selectedTeamIds.join(",")}&rid=${rid}`;
+
+      new QRCode(receiptQrEl, {
+        text: targetUrl,
+        width: 170,
+        height: 170,
+        correctLevel: QRCode.CorrectLevel.L
+      });
+
+      renderResults();
+    }
+
+    function resetForNextVoter() {
+      selectedTeamIds = [];
+      document.getElementById("vote-list").classList.remove("hidden");
+      document.getElementById("vote-notice").classList.remove("hidden");
+      document.getElementById("vote-dock").classList.remove("hidden");
+      document.getElementById("receipt-panel").classList.add("hidden");
+      renderVoteList();
+    }
+
+    function renderResults() {
+      const container = document.getElementById("result-bars");
+      container.innerHTML = "";
+
+      let sum = 0;
+      const rows = state.teams
+        .map((team, idx) => {
+          const votes = tally[team.id] || 0;
+          sum += votes;
+          return { ...team, number: idx + 1, votes };
+        })
+        .sort((a, b) => b.votes - a.votes);
+
+      document.getElementById("total-vote-count").textContent = sum;
+
+      rows.forEach((row) => {
+        const pct = sum > 0 ? Math.round((row.votes / sum) * 100) : 0;
+        const el = document.createElement("div");
+        el.className = "tally-item";
+        el.innerHTML = `
+          <div class="tally-top">
+            <span>${row.number}. ${escapeText(row.name)}</span>
+            <span style="color: var(--crimson);">${row.votes}표 (${pct}%)</span>
+          </div>
+          <div class="meter">
+            <div class="meter-fill" style="width: ${pct}%;"></div>
+          </div>
+        `;
+        container.appendChild(el);
+      });
+    }
+
+    function renderShareQr() {
+      const box = document.getElementById("share-qr");
+      box.innerHTML = "";
+      new QRCode(box, {
+        text: window.location.href,
+        width: 220,
+        height: 220,
+        correctLevel: QRCode.CorrectLevel.L
+      });
+    }
+
+    function copyShareLink() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        alert("현재 팀 목록이 담긴 투표 주소가 복사되었습니다.");
+      });
+    }
+
+    function saveQrImage() {
+      const img = document.querySelector("#share-qr img");
+      if (!img) return;
+      const a = document.createElement("a");
+      a.href = img.src;
+      a.download = "성탄찬양제_투표QR.png";
+      a.click();
+    }
+
+    function openAdmin() {
+      if (!adminAuth) {
+        const input = prompt("관리자 비밀번호를 입력하세요 (기본: 1225)");
+        if (input !== ADMIN_PASSCODE) {
+          alert("비밀번호가 일치하지 않습니다.");
+          return;
+        }
+        adminAuth = true;
+      }
+      switchView("admin");
+    }
+
+    function saveConfig() {
+      const nextTitle = document.getElementById("input-title").value.trim();
+      const nextMax = parseInt(document.getElementById("input-max").value, 10);
+      if (nextTitle) state.title = nextTitle;
+      if (!Number.isNaN(nextMax) && nextMax >= 1 && nextMax <= 10) {
+        state.maxVotes = nextMax;
+      }
+      syncHash();
+      renderAll();
+      alert("설정이 저장되고 QR코드 주소가 갱신되었습니다.");
+    }
+
+    function createTeam() {
+      const nameInput = document.getElementById("new-name");
+      const songInput = document.getElementById("new-song");
+      const name = nameInput.value.trim();
+      const song = songInput.value.trim();
+
+      if (!name) {
+        alert("팀명을 입력해 주세요.");
+        return;
+      }
+
+      state.teams.push({
+        id: "t" + Date.now().toString(36).slice(-5),
+        name,
+        song
+      });
+
+      nameInput.value = "";
+      songInput.value = "";
+      syncHash();
+      renderAll();
+    }
+
+    function editTeamItem(index) {
+      const item = state.teams[index];
+      const nextName = prompt("팀명 수정:", item.name);
+      if (nextName === null) return;
+      const nextSong = prompt("찬양곡명 수정:", item.song || "");
+      if (nextSong === null) return;
+
+      if (nextName.trim()) {
+        item.name = nextName.trim();
+        item.song = nextSong.trim();
+        syncHash();
+        renderAll();
+      }
+    }
+
+    function deleteTeamItem(index) {
+      const target = state.teams[index];
+      if (!confirm(`'${target.name}' 팀을 삭제할까요?`)) return;
+      state.teams.splice(index, 1);
+      syncHash();
+      renderAll();
+    }
+
+    function renderAdminList() {
+      const list = document.getElementById("admin-teams");
+      list.innerHTML = "";
+
+      state.teams.forEach((team, idx) => {
+        const row = document.createElement("div");
+        row.className = "admin-row";
+        row.innerHTML = `
+          <div>
+            <strong>${idx + 1}. ${escapeText(team.name)}</strong>
+            <div class="helper-note">${escapeText(team.song || "찬양곡 미입력")}</div>
+          </div>
+          <div class="row-flex" style="margin: 0;">
+            <button class="btn btn-light" style="padding: 6px 10px; font-size: 0.8rem;" onclick="editTeamItem(${idx})">수정</button>
+            <button class="btn btn-warn" style="padding: 6px 10px; font-size: 0.8rem;" onclick="deleteTeamItem(${idx})">삭제</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function resetTally() {
+      if (!confirm("현재 기기의 투표 집계를 모두 초기화할까요?")) return;
+      tally = {};
+      localStorage.removeItem(TALLY_KEY);
+      localStorage.removeItem(RECEIPT_KEY);
+      renderResults();
+      alert("집계가 초기화되었습니다.");
+    }
+
+    function addManualVote() {
+      const raw = prompt(`표를 추가할 팀 번호를 입력하세요 (1~${state.teams.length}):`);
+      const index = parseInt(raw, 10) - 1;
+      if (Number.isNaN(index) || index < 0 || index >= state.teams.length) return;
+      const team = state.teams[index];
+      tally[team.id] = (tally[team.id] || 0) + 1;
+      localStorage.setItem(TALLY_KEY, JSON.stringify(tally));
+      renderResults();
+    }
+
+    function switchView(viewName) {
+      ["vote", "result", "qr", "admin"].forEach((name) => {
+        document.getElementById("view-" + name).classList.add("hidden");
+        const nav = document.getElementById("nav-" + name);
+        if (nav) nav.classList.remove("active");
+      });
+
+      document.getElementById("view-" + viewName).classList.remove("hidden");
+      const currentNav = document.getElementById("nav-" + viewName);
+      if (currentNav) currentNav.classList.add("active");
+    }
+
+    loadFromLocation();
+    if (!(window.location.hash || "").includes("d=")) {
+      syncHash();
+    }
+    renderAll();
+  </script>
+</body>
+</html>
